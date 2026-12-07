@@ -1897,6 +1897,28 @@ char *os::scan_pages(char *start, char* end, page_info* page_expected, page_info
 
 
 bool os::pd_uncommit_memory(char* addr, size_t size, bool exec) {
+#ifdef __DragonFly__
+  // Replace the range as everywhere else; that is the only way to have the
+  // pages gone at once.  But DragonFly's mmap(MAP_FIXED) is not a replace
+  // in place: it checks the new range against RLIMIT_VMEM before the old
+  // one is removed, and removes and inserts under separate map locks, where
+  // another thread's mmap can take the hole.  Either way it fails, and
+  // os::uncommit_memory stops the VM with "Failed to uncommit"
+  // (GetLockOwnerName, in tier1).  When it does, take the access away and
+  // let the pages go when the kernel wants them; pd_commit_memory maps
+  // fresh zero-filled pages over the range again.
+  uintptr_t res = (uintptr_t) ::mmap(addr, size, PROT_NONE,
+      MAP_PRIVATE|MAP_FIXED|MAP_NORESERVE|MAP_ANONYMOUS, -1, 0);
+  if (res != (uintptr_t) MAP_FAILED) {
+    return true;
+  }
+  if (errno == EINVAL) {
+    // A range mprotect would refuse as well.
+    return false;
+  }
+  return ::mprotect(addr, size, PROT_NONE) == 0 &&
+         ::madvise(addr, size, MADV_FREE) == 0;
+#else
   if (exec) {
     if (::madvise(addr, size, MADV_FREE) != 0) {
       return false;
@@ -1907,6 +1929,7 @@ bool os::pd_uncommit_memory(char* addr, size_t size, bool exec) {
         MAP_PRIVATE|MAP_FIXED|MAP_NORESERVE|MAP_ANONYMOUS, -1, 0);
     return res  != (uintptr_t) MAP_FAILED;
   }
+#endif
 }
 
 bool os::pd_create_stack_guard_pages(char* addr, size_t size) {
