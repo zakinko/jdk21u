@@ -54,7 +54,7 @@ public class TestMutuallyExclusivePlatformPredicates {
                 "isSlowDebugBuild", "hasSA", "isRoot", "isTieredSupported",
                 "areCustomLoadersSupportedForCDS", "isDefaultCDSArchiveSupported",
                 "isHardenedOSX", "hasOSXPlistEntries", "isOracleLinux7", "isOnWayland",
-                "isOpenBSD");
+                "isOpenBSD", "isDragonFly");
 
         public final List<String> methodNames;
 
