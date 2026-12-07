@@ -121,6 +121,12 @@
   #include <link_elf.h>
 #endif
 
+#ifdef __DragonFly__
+  #include <pthread_np.h>
+  // Link_map lives in <link_elf.h>, which <link.h> pulls in.
+  #include <link.h>
+#endif
+
 #ifdef __APPLE__
   #include <mach/task_info.h>
   #include <mach-o/dyld.h>
@@ -896,6 +902,8 @@ pid_t os::Bsd::gettid() {
   retval = getthrid();
 #elif defined(__NetBSD__)
   retval = (pid_t) _lwp_self();
+#elif defined(__DragonFly__)
+  retval = (pid_t) lwp_gettid();
 #endif
 
   if (retval == -1) {
@@ -907,7 +915,7 @@ pid_t os::Bsd::gettid() {
 intx os::current_thread_id() {
 #ifdef __APPLE__
   return (intx)os::Bsd::gettid();
-#elif defined(__FreeBSD__)
+#elif defined(__FreeBSD__) || defined(__DragonFly__)
   return (intx)os::Bsd::gettid();
 #else
   return (intx)::pthread_self();
@@ -2398,7 +2406,7 @@ void os::set_native_thread_name(const char *name) {
     snprintf(buf, sizeof(buf), "Java: %s", name);
     // This is only supported in Snow Leopard and beyond
     pthread_setname_np(buf);
-#elif defined(__FreeBSD__) || defined(__OpenBSD__)
+#elif defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
     pthread_set_name_np(pthread_self(), name);
 #elif defined(__NetBSD__)
     pthread_setname_np(pthread_self(), "%s", const_cast<char *>(name));
