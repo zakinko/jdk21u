@@ -1297,10 +1297,11 @@ define SetupNativeCompilationBody
 		    $$($1_MT) -nologo -manifest $$($1_MANIFEST) -identity:"$$($1_NAME).exe, version=$$($1_MANIFEST_VERSION)" -outputresource:$$@;#1
                   endif
                 endif
-                ifeq ($(OPENJDK_TARGET_OS_ENV), bsd.netbsd)
-		  /usr/sbin/paxctl +m $$@
+                ifeq ($(OPENJDK_TARGET_OS_ENV)+$(if $(PAXCTL),true), bsd.netbsd+true)
+		  $$(call ExecuteWithLog, $$($1_OBJECT_DIR)/$$($1_SAFE_NAME)_paxctl, \
+		      $(PAXCTL) +m $$($1_TARGET))
                 endif
-                ifeq ($(OPENJDK_TARGET_OS_ENV)+$$($1_TYPE), bsd.freebsd+EXECUTABLE)
+                ifeq ($(OPENJDK_TARGET_OS_ENV)+$(if $(ELFCTL),true)+$$($1_TYPE), bsd.freebsd+true+EXECUTABLE)
 				$$(call ExecuteWithLog, $$($1_OBJECT_DIR)/$$($1_SAFE_NAME)_elfctl, \
 				  $(ELFCTL) -e +wxneeded $$($1_TARGET));
                 endif

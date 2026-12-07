@@ -116,6 +116,12 @@ AC_DEFUN_ONCE([BASIC_SETUP_TOOLS],
     UTIL_REQUIRE_PROGS(ELFCTL, elfctl)
   fi
 
+  if test "x$OPENJDK_BUILD_OS_ENV" = "xbsd.netbsd"; then
+    # Required by NetBSD to adjust privilege protections for
+    # mapped memory pages
+    UTIL_REQUIRE_PROGS(PAXCTL, paxctl)
+  fi
+
   # Always force rm.
   RM="$RM -f"
 ])
