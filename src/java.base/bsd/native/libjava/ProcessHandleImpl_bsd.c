@@ -454,9 +454,16 @@ void os_getCmdlineAndUserInfo(JNIEnv *env, jobject jinfo, pid_t pid) {
     // Get the resolved name of the executable
     size = sizeof(cmd);
     mib[0] = CTL_KERN;
+#ifdef __NetBSD__
+    // NetBSD has these under KERN_PROC_ARGS, with the pid before the subtype
+    mib[1] = KERN_PROC_ARGS;
+    mib[2] = pid;
+    mib[3] = KERN_PROC_PATHNAME;
+#else
     mib[1] = KERN_PROC;
     mib[2] = KERN_PROC_PATHNAME;
     mib[3] = pid;
+#endif
 #ifdef __DragonFly__
     // DragonFly's kern.proc.pathname hands a process that is part way
     // through exit -- its file descriptor table already freed, p_fd NULL --
@@ -514,9 +521,15 @@ void os_getCmdlineAndUserInfo(JNIEnv *env, jobject jinfo, pid_t pid) {
         char *cp, *argsEnd = NULL;
 
         mib[0] = CTL_KERN;
+#ifdef __NetBSD__
+        mib[1] = KERN_PROC_ARGS;
+        mib[2] = pid;
+        mib[3] = KERN_PROC_ARGV;
+#else
         mib[1] = KERN_PROC;
         mib[2] = KERN_PROC_ARGS;
         mib[3] = pid;
+#endif
         size = (size_t) maxargs;
         if (sysctl(mib, 4, args, &size, NULL, 0) == -1) {
             if (errno != EINVAL && errno != ESRCH && errno != EPERM && errno != ENOENT) {
