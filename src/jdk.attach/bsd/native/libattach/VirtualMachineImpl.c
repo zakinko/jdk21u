@@ -31,7 +31,9 @@
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #include <sys/un.h>
+#ifndef __NetBSD__
 #include <sys/user.h>
+#endif
 #ifdef __DragonFly__
 #include <sys/kinfo.h>
 #endif
